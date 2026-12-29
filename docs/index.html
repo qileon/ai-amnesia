@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI amnesia</title>
+  <meta name="description" content="A network was trained to forget a digit. Check if the digit is really gone.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>AI amnesia</h1>
+      <p>A network that could read all ten digits was trained to forget one of them. Check if it is really gone.</p>
+      <a href="https://github.com/qileon/ai-amnesia">Code and results</a>
+    </header>
+
+    <fieldset class="digits">
+      <legend>Digit to forget</legend>
+      <div id="digits"></div>
+    </fieldset>
+
+    <section aria-labelledby="answers-title">
+      <h2 id="answers-title">What the networks answer</h2>
+      <div id="table" class="table" aria-live="polite"></div>
+      <div class="swap">
+        <label><input type="checkbox" id="swap"> Give the last two networks a new last layer</label>
+        <p>The last layer turns what a network has seen into one of ten answers. The new one is trained on all ten digits. Every other part of the network stays as it is.</p>
+      </div>
+      <p id="reading" class="reading" aria-live="polite"></p>
+    </section>
+
+    <section aria-labelledby="picture-title">
+      <h2 id="picture-title">One picture up close</h2>
+      <div class="close">
+        <div class="pad">
+          <canvas id="pad" width="280" height="280" aria-label="Drawing area"></canvas>
+          <div><button type="button" id="clear">Clear</button> <span id="pad-hint">Draw a digit, or pick a picture above.</span></div>
+        </div>
+        <div id="bars" class="bars"></div>
+      </div>
+    </section>
+  </main>
+  <script src="net.js"></script>
+  <script src="base.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
