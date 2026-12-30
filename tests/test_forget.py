@@ -45,3 +45,56 @@ class ForgetTest(unittest.TestCase):
         for method in F.METHODS:
             F.forget(self.nets, method, [7, 2], self.x, self.y, 0)
         self.assertTrue(all(torch.equal(before[k], self.nets[k]) for k in before))
+
+
+class RememberTest(unittest.TestCase):
+    def test_relearn_only_uses_the_few_images_it_was_given(self):
+        x, y = toy()
+        nets = group([fresh(0), fresh(1)])
+        few = [(y == c).nonzero()[:, 0][:3] for c in (7, 2)]
+        bad = x.clone()
+        for c, f in zip((7, 2), few):
+            hidden = (y == c).nonzero()[:, 0][3:]
+            bad[hidden] = 55.0
+        with mock.patch.object(R, "CHECKPOINTS", (0, 1, 2)):
+            # Each network may see the other class in full, so test one at a time.
+            for i, c in enumerate((7, 2)):
+                one = {k: v[i:i + 1] for k, v in nets.items()}
+                bad = x.clone()
+                bad[(y == c).nonzero()[:, 0][3:]] = 55.0
+                a = R.relearn(one, [c], [few[i]], (1, 3), x, y, x[:50], y[:50], 0, lr=1e-2)
+                b = R.relearn(one, [c], [few[i]], (1, 3), bad, y, x[:50], y[:50], 0, lr=1e-2)
+                self.assertEqual(a, b)
+                self.assertEqual(len(a[1]["recall"][0]), 3)
+
+    def test_recall_and_others(self):
+        x, y = toy(100)
+        nets = group([fresh(0)] * 2)
+        nets["out.w"] = torch.zeros_like(nets["out.w"])
+        nets["out.b"] = torch.zeros_like(nets["out.b"])
+        nets["out.b"][:, 7] = 1.0  # always answers 7
+        self.assertEqual(R.recall(nets, [7, 2], x, y), [1.0, 0.0])
+        a, b = R.others(nets, [7, 2], x, y)
+        self.assertEqual(a, 0.0)
+        self.assertAlmostEqual(b, 1 / 9, places=5)
+
+    def test_telltale(self):
+        x, y = toy(100)
+        x = torch.zeros_like(x)
+        nets = group([fresh(0)])
+        self.assertAlmostEqual(R.telltale(nets, [7], x, y)[1][0], 0.5, places=5)
+        # Bright images of the class push the network to a sure answer, black ones do not.
+        x[y != 7] = 1.0
+        nets["out.w"] = nets["out.w"] * 50
+        mean, spot = R.telltale(nets, [7], x, y)
+        self.assertAlmostEqual(spot[0], 1.0, places=5)
+        self.assertLess(mean[0], 0.5)
+
+    def test_repeat_keeps_copies_next_to_each_other(self):
+        r = repeat(group([fresh(0), fresh(1)]), 2)
+        self.assertTrue(torch.equal(r["out.b"][0], r["out.b"][1]))
+        self.assertFalse(torch.equal(r["out.b"][1], r["out.b"][2]))
+
+
+if __name__ == "__main__":
+    unittest.main()
