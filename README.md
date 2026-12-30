@@ -10,7 +10,7 @@ Small dots are single seeds, large dots are means.
 
 ## Try it
 
-Open `docs/index.html` in a browser. Pick a digit to forget, compare the answers and give the networks a new last layer. You can also draw your own digit.
+[Open the live demo](https://qileon.github.io/ai-amnesia/), or open `docs/index.html` in a browser. Pick a digit to forget, compare the answers and give the networks a new last layer. You can also draw your own digit.
 
 ## How it works
 
