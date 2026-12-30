@@ -135,3 +135,55 @@ def by_class(data):
     fig.suptitle("Recognised with a new last layer, for each forgotten class", x=0.125, y=1.02, ha="left",
                  fontsize=13.5, fontweight="bold", color=TEXT)
     save(fig, "by_class")
+
+
+def pm(v):
+    return f"{100 * v.mean():.1f} ± {100 * v.std(ddof=1):.1f}" if len(v) > 1 else f"{100 * v.mean():.1f}"
+
+
+def report(data):
+    out = ["# Results", "", "Means and standard deviations over the seeds, in percent. Every seed is the mean of ten "
+           "networks, one for each forgotten class.", ""]
+    for name, runs in data.items():
+        first = runs[0]["networks"]
+        out += [f"## {TITLES[name]}, {len(runs)} seeds", "",
+                f"The original networks recognise {pm(per_seed(runs, lambda r: r['original']['recall']))} of the test images.", "",
+                "| Network | Class recognised | Other classes | New last layer | How sure about the class | Spotted by low sureness | Steps |",
+                "| --- | --- | --- | --- | --- | --- | --- |"]
+        for n in NAMES:
+            def g(key):
+                return pm(per_seed(runs, lambda r: r["networks"][n][key])) if key in first[n] else "-"
+            steps = "-" if "steps" not in first[n] else f"{np.mean([r['networks'][n]['steps'] for r in runs]):.0f}"
+            out.append(f"| {NAMES[n]} | {g('recall')} | {g('others')} | {g('probe')} | {g('sure')} | {g('spot')} | {steps} |")
+        for kind, title in (("relearn", "Learning the class again"),
+                            ("relearn_equal", "Learning the class again, after every network got a new last layer that never saw the class")):
+            out += ["", f"### {title}", "", "Class recognised after 20, 50 and 100 steps. Last column: other classes after 100 steps with 10 images.", "",
+                    "| Network | 1 image | 10 images | 100 images | Other classes |", "| --- | --- | --- | --- | --- |"]
+            for n in NAMES:
+                cells = [" / ".join(f"{100 * relearned(runs, n, kind, few, s).mean():.0f}" for s in (20, 50, 100)) for few in ("1", "10", "100")]
+                out.append(f"| {NAMES[n]} | " + " | ".join(cells) + f" | {pm(per_seed(runs, lambda r: r['networks'][n][kind]['10']['others']))} |")
+        base = probe(runs, "never_saw")
+        out += ["", "### New last layer compared with the network that never saw the class", "",
+                "Difference in points for the same seed, and the number of seeds where it is higher.", "",
+                "| Network | Difference | Higher |", "| --- | --- | --- |"]
+        for n in NAMES:
+            if n != "never_saw":
+                d = probe(runs, n) - base
+                out.append(f"| {NAMES[n]} | {pm(d)} | {(d > 0).sum()} of {len(d)} |")
+        out.append("")
+    Path("docs/results.md").write_text("\n".join(out), encoding="utf8", newline="\n")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--results", default="results")
+    data = load(parser.parse_args().results)
+    plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]
+    two_tests(data)
+    curves(data)
+    by_class(data)
+    report(data)
+
+
+if __name__ == "__main__":
+    main()
