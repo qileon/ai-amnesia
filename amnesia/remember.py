@@ -60,3 +60,23 @@ def relearn(nets, classes, few, counts, x, y, x_test, y_test, seed, lr=1e-4):
     return {n: {"recall": [[c[i * k + j] for c in curve] for i in range(len(classes))],
                 "others": [rest_ok[i * k + j] for i in range(len(classes))]}
             for j, n in enumerate(counts)}
+
+
+def full_last_layer(nets, classes, x, y, seed, steps=1000):
+    """The same networks with a new last layer that was trained on all ten classes."""
+    new = fresh(seed + 7000, x.device, OUT)
+    nets = {**nets, **{k: new[k].expand(len(classes), *new[k].shape) for k in OUT}}
+    pools = [torch.arange(len(y), device=x.device)] * len(classes)
+
+    def loss(n, gen):
+        i = pick(pools, 128, gen)
+        with torch.no_grad():
+            f = features(n, x[i])
+        return cross_entropy(head(n, f), y[i])
+
+    return fit(nets, loss, steps, seed, 1e-3, OUT)[0]
+
+
+def probe(nets, classes, x, y, x_test, y_test, seed):
+    """Recall of the class with that new last layer."""
+    return recall(full_last_layer(nets, classes, x, y, seed), classes, x_test, y_test)
