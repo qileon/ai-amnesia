@@ -71,3 +71,38 @@ All numbers are in [docs/results.md](docs/results.md).
 That a class can stay in the inner layers after forgetting is known. [Gao et al. 2026](https://arxiv.org/abs/2604.08271) show for many methods that a new last layer brings back almost the original accuracy. [Dehghani et al. 2026](https://arxiv.org/abs/2609.02018) bring a class back without any real images and compare with a retrained network. [Ha et al. 2025](https://arxiv.org/abs/2506.01318) bring it back with a few images. [Golatkar et al. 2019](https://arxiv.org/abs/1911.04933) already wrote that hidden information can be found in the weights.
 
 My part is a small comparison of two tests on the same networks, where one method is the best at hiding in one test and the worst in the other. I only did a short search for similar work.
+
+## Limits
+
+- The long wrong labels method sees many images of the class while it "forgets", and the other 1,000-step methods see none. So a part of its 99.3% can be new knowledge from this phase. I did not separate the two.
+- 50 steps is my choice. With 100 steps the first test gives a different picture, see above.
+- One small network and small images. Forgetting in large models can work differently.
+- These are simple methods. I did not test the newest ones from research.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python prepare_data.py            # downloads the images into ../data
+python -m unittest discover tests
+python run_all.py --datasets mnist --seeds 0 1 2 3 4 5 6 7 8 9
+python run_all.py --datasets fashion --seeds 0 1 2 3 4
+python figures.py                 # figures and docs/results.md
+python export_demo.py             # networks for the browser demo
+node tests/net.test.js            # compares the browser network with PyTorch
+```
+
+One seed took about 7 minutes on a laptop with an RTX 3060, with a temperature limit. The results are already in `results/`, and finished files are skipped.
+
+## Files
+
+```text
+amnesia/net.py        many small networks trained at the same time
+amnesia/forget.py     the six ways to forget
+amnesia/remember.py   the two tests
+docs/                 browser demo and results table
+```
+
+## Data and license
+
+The code is under the MIT license. MNIST is by Y. LeCun, C. Cortes and C. J. C. Burges, and Fashion-MNIST by Zalando Research.
