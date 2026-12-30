@@ -24,3 +24,39 @@ def others(nets, classes, x_test, y_test):
     """For every network: accuracy on the classes it should still know."""
     right = answers(nets, x_test) == y_test
     return [right[i][y_test != c].float().mean().item() for i, c in enumerate(classes)]
+
+
+def relearn(nets, classes, few, counts, x, y, x_test, y_test, seed, lr=1e-4):
+    """Half of every batch comes from a few images of the class, half from the other classes.
+
+    few[i] lists the images for network i. Every entry of counts gets its own copy
+    of the network, which only sees the first `count` of them.
+    Returns {count: {"recall": per network and checkpoint, "others": per network}}.
+    """
+    k = len(counts)
+    nets = repeat(nets, k)
+    many = [c for c in classes for _ in counts]
+    rest, _ = pools_for(classes, y)
+    rest = [r for r in rest for _ in counts]
+    own = [f[:n] for f in few for n in counts]
+
+    def loss(n, gen):
+        i = torch.cat([pick(rest, 64, gen), pick(own, 64, gen)], 1)
+        return cross_entropy(forward(n, x[i]), y[i])
+
+    curve = [recall(nets, many, x_test, y_test)]
+
+    # `stop` is called after every step, which is a good moment to measure.
+    seen = {"step": 0}
+
+    def look(n):
+        seen["step"] += 1
+        if seen["step"] in CHECKPOINTS:
+            curve.append(recall({a: b.detach() for a, b in n.items()}, many, x_test, y_test))
+        return torch.zeros(len(many), dtype=torch.bool, device=x.device)
+
+    nets, _ = fit(nets, loss, CHECKPOINTS[-1], seed, lr, stop=look, every=1)
+    rest_ok = others(nets, many, x_test, y_test)
+    return {n: {"recall": [[c[i * k + j] for c in curve] for i in range(len(classes))],
+                "others": [rest_ok[i * k + j] for i in range(len(classes))]}
+            for j, n in enumerate(counts)}
