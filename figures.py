@@ -77,3 +77,14 @@ def dots(ax, runs, get, title, low):
     ax.set_title(title, loc="left", fontsize=11, color=TEXT)
     ax.xaxis.set_major_formatter("{x:.0f}%")
     clean(ax)
+
+
+def two_tests(data):
+    for name, runs in data.items():
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharey=True, gridspec_kw={"wspace": 0.12})
+        low = 94 if name == "mnist" else 70
+        dots(axes[0], runs, relearned, f"Test 1: recognised after {MIDDLE} steps\nwith {FEW} images of the class", 0)
+        dots(axes[1], runs, probe, "Test 2: recognised with a new last layer\n(scale starts at %d%%)" % low, low)
+        fig.suptitle(f"{TITLES[name]}: two tests for what is left of a forgotten class",
+                     x=0.125, y=1.04, ha="left", fontsize=13.5, fontweight="bold", color=TEXT)
+        save(fig, f"two_tests_{name}")
