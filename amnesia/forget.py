@@ -33,3 +33,43 @@ def new_last_layer(nets, classes, x, y, seed):
         return cross_entropy(head(n, f), y[i])
 
     return fit(nets, loss, STEPS, seed, 1e-3, OUT)
+
+
+def forget(nets, method, classes, x, y, seed):
+    """Returns the changed networks and the number of steps each one took."""
+    rest, gone = pools_for(classes, y)
+    c = torch.tensor(classes, device=x.device)[:, None]
+    check = x[torch.stack([g[:1000] for g in gone])]
+
+    def forgotten(n):
+        with torch.no_grad():
+            return (forward(n, check).argmax(2) == c).float().mean(1) <= 0.01
+
+    def wrong_labels(n, gen):
+        i, j = pick(rest, 64, gen), pick(gone, 64, gen)
+        # 1 to 9 added to the class: every label except the right one.
+        wrong = (c + torch.randint(1, 10, j.shape, generator=gen).to(c.device)) % 10
+        out = forward(n, x[torch.cat([i, j], 1)])
+        return cross_entropy(out[:, :64], y[i]) + cross_entropy(out[:, 64:], wrong)
+
+    def push_away(n, gen):
+        i, j = pick(rest, 64, gen), pick(gone, 64, gen)
+        out = forward(n, x[torch.cat([i, j], 1)])
+        p = out[:, 64:].softmax(2).gather(2, c[:, None].expand(-1, 64, 1))[..., 0]
+        return cross_entropy(out[:, :64], y[i]) - torch.log1p(-p.clamp(max=0.9999)).mean(1)
+
+    if method == "last_layer":
+        return new_last_layer(nets, classes, x, y, seed)
+    if method == "practice_rest":
+        return fit(nets, practise(x, y, rest), STEPS, seed, 1e-3)
+    if method == "wrong_labels_quick":
+        return fit(nets, wrong_labels, STEPS, seed, 1e-3, stop=forgotten)
+    if method == "wrong_labels_long":
+        return fit(nets, wrong_labels, STEPS, seed, 1e-3)
+    if method == "push_away_quick":
+        return fit(nets, push_away, STEPS, seed, 1e-3, stop=forgotten)
+    if method == "rebuild":
+        # Keep the two convolution layers and start the other two layers again.
+        new = group([fresh(seed + 6000, x.device, HIDDEN + OUT)] * len(classes))
+        return fit({**nets, **new}, practise(x, y, rest), STEPS, seed, 1e-3)
+    raise ValueError(method)
