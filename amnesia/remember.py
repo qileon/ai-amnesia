@@ -80,3 +80,23 @@ def full_last_layer(nets, classes, x, y, seed, steps=1000):
 def probe(nets, classes, x, y, x_test, y_test, seed):
     """Recall of the class with that new last layer."""
     return recall(full_last_layer(nets, classes, x, y, seed), classes, x_test, y_test)
+
+
+@torch.no_grad()
+def telltale(nets, classes, x_test, y_test):
+    """Can you spot the class because the network is less sure about it?
+
+    Returns the mean highest probability for images of the class, and the chance
+    that a random image of the class gets a lower one than a random other image
+    (0.5: no difference, 1: always lower).
+    """
+    m = len(classes)
+    sure = torch.cat([forward(nets, p.expand(m, *p.shape)).softmax(2).amax(2) for p in x_test.split(1000)], 1)
+    mean, spot = [], []
+    for i, c in enumerate(classes):
+        own, rest = sure[i][y_test == c], sure[i][y_test != c].sort().values
+        low = torch.searchsorted(rest, own, right=False)
+        high = torch.searchsorted(rest, own, right=True)
+        mean.append(own.mean().item())
+        spot.append(1 - (low + high).float().mean().item() / 2 / len(rest))
+    return mean, spot
