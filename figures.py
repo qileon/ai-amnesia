@@ -112,3 +112,26 @@ def curves(data):
     fig.suptitle(f"Learning a digit again from {FEW} images", x=0.125, y=1.05, ha="left", fontsize=13.5,
                  fontweight="bold", color=TEXT)
     save(fig, "relearning")
+
+
+def by_class(data):
+    names = {"mnist": [str(d) for d in range(10)],
+             "fashion": ["T-shirt", "Trousers", "Pullover", "Dress", "Coat", "Sandal", "Shirt", "Sneaker", "Bag", "Boot"]}
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), gridspec_kw={"wspace": 0.3})
+    for ax, (name, runs) in zip(axes, data.items()):
+        a = np.mean([r["networks"]["never_saw"]["probe"] for r in runs], 0) * 100
+        b = np.mean([r["networks"]["wrong_labels_long"]["probe"] for r in runs], 0) * 100
+        order = np.argsort(a - b)
+        ax.hlines(range(10), a[order], b[order], color=LINE, lw=3, zorder=1)
+        ax.scatter(a[order], range(10), s=60, color=CONTROL, zorder=2, label=NAMES["never_saw"])
+        ax.scatter(b[order], range(10), s=60, color=LONG, zorder=3, label=NAMES["wrong_labels_long"])
+        ax.set_yticks(range(10), [names[name][i] for i in order], color=TEXT)
+        ax.invert_yaxis()
+        ax.xaxis.set_major_formatter("{x:.0f}%")
+        ax.set_title(TITLES[name], loc="left", fontsize=11, color=TEXT)
+        clean(ax)
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, fontsize=10, loc="upper center",
+               ncol=2, bbox_to_anchor=(0.5, 0.04))
+    fig.suptitle("Recognised with a new last layer, for each forgotten class", x=0.125, y=1.02, ha="left",
+                 fontsize=13.5, fontweight="bold", color=TEXT)
+    save(fig, "by_class")
