@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  --page: #ffffff;
+  --text: #16181d;
+  --quiet: #5c626e;
+  --line: #d5d8de;
+  --track: #eceef1;
+  --plain-bar: #9aa1ad;
+  --known: #1a7f37; /* used only where a network recognises the digit */
+  --on-known: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #121417;
+    --text: #eceef1;
+    --quiet: #a0a7b3;
+    --line: #343941;
+    --track: #24282e;
+    --plain-bar: #717987;
+    --known: #4cc06e;
+    --on-known: #0c1a10;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+main { max-width: 1000px; margin: 0 auto; padding: 28px 20px 56px; }
+
+h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+h2 { margin: 0 0 14px; font-size: 1.2rem; }
+p { margin: 0; }
+section { margin-top: 36px; }
+a { color: inherit; text-underline-offset: 3px; }
+header p { margin: 6px 0; max-width: 62ch; font-size: 1.08rem; }
+
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+button:hover { border-color: var(--quiet); }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
