@@ -91,3 +91,21 @@ button:hover { border-color: var(--quiet); }
 .bar.forgotten { font-weight: 700; }
 .bar.forgotten i b { background: var(--known); }
 .bar span:last-child { text-align: right; color: var(--quiet); }
+
+@media (max-width: 800px) {
+  main { padding: 20px 16px 40px; }
+  .row { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 3px; row-gap: 4px; }
+  .name { grid-column: 1 / 10; grid-row: 1; }
+  .share { grid-column: 10 / 13; grid-row: 1; }
+  .pictures .name { display: none; }
+  .pictures .share { grid-column: 1 / 13; }
+  .cell { font-size: 1.05rem; }
+  .close { grid-template-columns: 1fr; gap: 24px; }
+  .bars h3 { min-height: 2.6em; }
+  .pad canvas { width: min(280px, 100%); height: auto; }
+}
+
+@media (max-width: 560px) {
+  .bars { grid-template-columns: 1fr; gap: 20px; }
+  .bars h3 { min-height: 0; }
+}
