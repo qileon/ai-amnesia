@@ -88,3 +88,27 @@ def two_tests(data):
         fig.suptitle(f"{TITLES[name]}: two tests for what is left of a forgotten class",
                      x=0.125, y=1.04, ha="left", fontsize=13.5, fontweight="bold", color=TEXT)
         save(fig, f"two_tests_{name}")
+
+
+def curves(data):
+    runs = data["mnist"]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.3), sharey=True, gridspec_kw={"wspace": 0.08})
+    style = {"never_saw": (CONTROL, "-"), "practice_rest": ("#2a78d6", "-"), "push_away_quick": ("#4a3aa7", "-"),
+             "last_layer": (OTHER, "--"), "wrong_labels_long": (LONG, "-")}
+    for ax, kind, title in ((axes[0], "relearn", "As they are"),
+                            (axes[1], "relearn_equal", "After all of them got a new last layer\nthat never saw the class")):
+        for n, (c, line) in style.items():
+            v = np.mean([np.array(r["networks"][n][kind][FEW]["recall"]).mean(0) for r in runs], 0) * 100
+            ax.plot(runs[0]["checkpoints"], v, color=c, ls=line, lw=2, label=NAMES[n])
+        ax.set_title(title, loc="left", fontsize=11, color=TEXT)
+        ax.set_xlabel("Training steps", color=QUIET)
+        ax.grid(axis="y", color=LINE, lw=0.6)
+        ax.set_axisbelow(True)
+        ax.yaxis.set_major_formatter("{x:.0f}%")
+        clean(ax)
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, fontsize=10, loc="upper center",
+               ncol=len(style), bbox_to_anchor=(0.5, -0.03), columnspacing=1.6)
+    axes[0].set_ylabel("Forgotten digit recognised", color=QUIET)
+    fig.suptitle(f"Learning a digit again from {FEW} images", x=0.125, y=1.05, ha="left", fontsize=13.5,
+                 fontweight="bold", color=TEXT)
+    save(fig, "relearning")
