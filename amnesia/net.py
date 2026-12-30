@@ -101,3 +101,18 @@ def fit(nets, loss_of, steps, seed, lr, names=tuple(SHAPES), stop=None, every=5)
                     if done.all():
                         break
     return {k: v.detach() for k, v in nets.items()}, took.tolist()
+
+
+def practise(x, y, pools, n=128):
+    """The loss of normal training on random images from each pool."""
+    def loss(nets, gen):
+        i = pick(pools, n, gen)
+        return cross_entropy(forward(nets, x[i]), y[i])
+    return loss
+
+
+@torch.no_grad()
+def answers(nets, x, batch=1000):
+    """The answer of every network for every image: (networks, images)."""
+    m = len(nets["out.b"])
+    return torch.cat([forward(nets, part.expand(m, *part.shape)).argmax(2) for part in x.split(batch)], 1)
